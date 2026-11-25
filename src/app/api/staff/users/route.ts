@@ -1,9 +1,35 @@
+
 import { NextResponse } from "next/server";
 
 import { prisma } from "@/lib/db/prisma";
+import {
+  ApiRouteError,
+  handleApiError,
+  requireAuth,
+} from "@/lib/server/api";
 
-export async function GET() {
+async function requireStaffOrAdmin(request: Request) {
+  const session = await requireAuth(request);
+
+  const currentUser = await prisma.user.findUnique({
+    where: { id: session.sub },
+    select: { role: true },
+  });
+
+  if (
+    !currentUser ||
+    !["STAFF", "ADMIN"].includes(currentUser.role)
+  ) {
+    throw new ApiRouteError(403, "Staff access required.");
+  }
+
+  return session;
+}
+
+export async function GET(request: Request) {
   try {
+    await requireStaffOrAdmin(request);
+
     const users = await prisma.user.findMany({
       where: {
         role: "CUSTOMER",
@@ -14,6 +40,7 @@ export async function GET() {
         email: true,
         role: true,
         createdAt: true,
+        isBlocked: true,
       },
       orderBy: {
         createdAt: "desc",
@@ -22,11 +49,70 @@ export async function GET() {
 
     return NextResponse.json({ users });
   } catch (error) {
-    console.error("Failed to load staff users:", error);
+    return handleApiError(error);
+  }
+}
 
-    return NextResponse.json(
-      { message: "Failed to load users" },
-      { status: 500 },
-    );
+export async function PATCH(request: Request) {
+  try {
+    await requireStaffOrAdmin(request);
+
+    const body = await request.json().catch(() => null);
+
+    const userId = body?.userId;
+    const isBlocked = body?.isBlocked;
+
+    if (
+      typeof userId !== "string" ||
+      !userId.trim() ||
+      typeof isBlocked !== "boolean"
+    ) {
+      throw new ApiRouteError(
+        400,
+        "A valid customer ID and blocked status are required.",
+      );
+    }
+
+    const customer = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        role: true,
+      },
+    });
+
+    if (!customer) {
+      throw new ApiRouteError(404, "Customer not found.");
+    }
+
+    if (customer.role !== "CUSTOMER") {
+      throw new ApiRouteError(
+        403,
+        "Only customer accounts can be blocked here.",
+      );
+    }
+
+    const updatedUser = await prisma.user.update({
+      where: { id: customer.id },
+      data: { isBlocked },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        createdAt: true,
+        isBlocked: true,
+      },
+    });
+
+    return NextResponse.json({
+      user: updatedUser,
+      message: isBlocked
+        ? "Customer account blocked successfully."
+        : "Customer account unblocked successfully.",
+    });
+  } catch (error) {
+    return handleApiError(error);
   }
 }

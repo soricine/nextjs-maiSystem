@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Card, Spinner } from "@heroui/react";
@@ -13,21 +14,15 @@ export default function StaffUsersPage() {
     return (
       <Stack className="gap-8">
         <Stack className="gap-2">
-          <PageTitle className="text-3xl">
-            Users
-          </PageTitle>
-
+          <PageTitle className="text-3xl">Users</PageTitle>
           <BodyText color="muted">
-            View registered users.
+            View and manage registered customers.
           </BodyText>
         </Stack>
 
         <Card>
           <Card.Content className="flex justify-center py-12">
-            <Spinner
-              size="lg"
-              aria-label="Loading users"
-            />
+            <Spinner size="lg" aria-label="Loading users" />
           </Card.Content>
         </Card>
       </Stack>
@@ -38,23 +33,17 @@ export default function StaffUsersPage() {
     return (
       <Stack className="gap-8">
         <Stack className="gap-2">
-          <PageTitle className="text-3xl">
-            Users
-          </PageTitle>
-
+          <PageTitle className="text-3xl">Users</PageTitle>
           <BodyText color="muted">
-            View registered users.
+            View and manage registered customers.
           </BodyText>
         </Stack>
 
         <Card>
           <Card.Header>
-            <Card.Title>
-              Unable to load users
-            </Card.Title>
-
+            <Card.Title>Unable to load users</Card.Title>
             <Card.Description>
-              Something went wrong while loading the users.
+              {users.error.message}
             </Card.Description>
           </Card.Header>
         </Card>
@@ -66,24 +55,16 @@ export default function StaffUsersPage() {
 
   return (
     <Stack className="gap-8">
-      {/* Page header */}
       <Stack className="gap-2">
-        <PageTitle className="text-3xl">
-          Users
-        </PageTitle>
-
+        <PageTitle className="text-3xl">Users</PageTitle>
         <BodyText color="muted">
-          View registered customers.
+          View and manage registered customers.
         </BodyText>
       </Stack>
 
-      {/* Users panel */}
       <Card>
         <Card.Header>
-          <Card.Title>
-            Registered Users
-          </Card.Title>
-
+          <Card.Title>Registered Users</Card.Title>
           <Card.Description>
             {customerUsers.length}{" "}
             {customerUsers.length === 1 ? "user" : "users"} registered.
@@ -102,17 +83,10 @@ export default function StaffUsersPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border text-left">
-                    <th className="px-4 py-3 font-medium">
-                      Name
-                    </th>
-
-                    <th className="px-4 py-3 font-medium">
-                      Email
-                    </th>
-
-                    <th className="px-4 py-3 font-medium">
-                      Registered
-                    </th>
+                    <th className="px-4 py-3 font-medium">Name</th>
+                    <th className="px-4 py-3 font-medium">Email</th>
+                    <th className="px-4 py-3 font-medium">Registered</th>
+                    <th className="px-4 py-3 font-medium">Status</th>
                   </tr>
                 </thead>
 
@@ -131,10 +105,21 @@ export default function StaffUsersPage() {
                       </td>
 
                       <td className="px-4 py-3 text-muted-foreground">
-                        {new Date(
-                          user.createdAt,
-                        ).toLocaleDateString()}
+                        {new Date(user.createdAt).toLocaleDateString()}
                       </td>
+
+                      <td className="px-4 py-3">
+                        <span
+                          className={
+                            user.isBlocked
+                              ? "font-medium text-danger"
+                              : "font-medium text-success"
+                          }
+                        >
+                          {user.isBlocked ? "Blocked" : "Active"}
+                        </span>
+                      </td>
+
                     </tr>
                   ))}
                 </tbody>

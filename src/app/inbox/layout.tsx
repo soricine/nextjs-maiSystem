@@ -38,6 +38,12 @@ export default function DashboardLayout({
     }
   }, [router]);
 
+useEffect(() => {
+  if (checkedSession && me.data?.isBlocked) {
+    router.replace("/account-blocked");
+  }
+}, [checkedSession, me.data?.isBlocked, router]);
+
   useEffect(() => {
     if (checkedSession && me.isError) {
       clearSession();
@@ -45,7 +51,7 @@ export default function DashboardLayout({
     }
   }, [checkedSession, me.isError, router]);
 
-  if (!checkedSession || !me.data) {
+  if (!checkedSession || !me.data || me.data.isBlocked) {
     return (
       <Row className="min-h-dvh justify-center">
         <Spinner size="lg" aria-label="Loading your mailbox" />

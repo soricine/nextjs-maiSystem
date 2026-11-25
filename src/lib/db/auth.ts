@@ -15,12 +15,14 @@ function sha256(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
+
 export function toPublicUser(user: User): PublicUser {
   return {
     id: user.id,
     name: user.name,
     email: user.email,
     role: user.role,
+    isBlocked: user.isBlocked,
     address: user.address,
     zipCode: user.zipCode,
     country: user.country,
@@ -28,6 +30,7 @@ export function toPublicUser(user: User): PublicUser {
     profilePhotoUrl: user.profilePhotoUrl,
   };
 }
+
 
 
 export async function issueSession(user: User): Promise<AuthSession> {
