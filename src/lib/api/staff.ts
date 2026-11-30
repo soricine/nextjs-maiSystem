@@ -69,6 +69,10 @@ export function useSetCustomerBlocked() {
       queryClient.invalidateQueries({
         queryKey: ["staff", "users"],
       });
+
+      queryClient.invalidateQueries({
+        queryKey: ["admin", "users"],
+      });
     },
   });
 }

@@ -1,6 +1,9 @@
 
 "use client";
-
+import {
+  useStaffUsers,
+  useSetCustomerBlocked,
+} from "@/lib/api/staff";
 import { useState } from "react";
 import {
   Button,
@@ -29,10 +32,13 @@ import { clearSession } from "@/lib/api/client";
 export default function AdminStaffPage() {
   const router = useRouter();
 
-  const users = useAdminUsers();
-  const createStaff = useCreateStaff();
-  const deleteStaff = useDeleteAdminUser();
-  const logout = useLogout();
+const users = useAdminUsers();
+const customerAccounts = useStaffUsers();
+const setCustomerBlocked = useSetCustomerBlocked();
+
+const createStaff = useCreateStaff();
+const deleteStaff = useDeleteAdminUser();
+const logout = useLogout();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -134,7 +140,45 @@ export default function AdminStaffPage() {
     users.data?.users.filter(
       (user) => user.role === "STAFF",
     ) ?? [];
+const customerUsers = customerAccounts.data?.users ?? [];
 
+const handleCustomerBlockToggle = (
+  customerId: string,
+  customerName: string,
+  isBlocked: boolean,
+) => {
+  const action = isBlocked ? "unblock" : "block";
+
+  if (
+    !window.confirm(
+      `Are you sure you want to ${action} ${customerName}?`,
+    )
+  ) {
+    return;
+  }
+
+  setCustomerBlocked.mutate(
+    {
+      userId: customerId,
+      isBlocked: !isBlocked,
+    },
+    {
+      onSuccess: () => {
+        setSuccessMessage(
+          `${customerName} was ${isBlocked ? "unblocked" : "blocked"} successfully.`,
+        );
+        setErrorMessage("");
+      },
+      onError: (error) => {
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : "Failed to update customer account.",
+        );
+      },
+    },
+  );
+};
   return (
     <Stack className="gap-8">
       {/* Header */}
@@ -261,6 +305,112 @@ export default function AdminStaffPage() {
           </Stack>
         </Card.Content>
       </Card>
+
+{/* Customer Accounts */}
+<Card>
+  <Card.Header>
+    <Card.Title>Customer Accounts</Card.Title>
+    <Card.Description>
+      View customer accounts and block or restore their mailbox access.
+    </Card.Description>
+  </Card.Header>
+
+  <Card.Content>
+    {customerAccounts.isLoading ? (
+      <div className="flex justify-center py-10">
+        <Spinner size="lg" aria-label="Loading customers" />
+      </div>
+    ) : customerAccounts.isError ? (
+      <div className="py-8 text-center">
+        <BodyText color="muted">
+          Unable to load customer accounts.
+        </BodyText>
+      </div>
+    ) : customerUsers.length === 0 ? (
+      <div className="py-8 text-center">
+        <BodyText color="muted">
+          No customer accounts found.
+        </BodyText>
+      </div>
+    ) : (
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border text-left">
+              <th className="px-4 py-3 font-medium">Name</th>
+              <th className="px-4 py-3 font-medium">Email</th>
+              <th className="px-4 py-3 font-medium">Status</th>
+              <th className="px-4 py-3 font-medium">Created</th>
+              <th className="px-4 py-3 font-medium">Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {customerUsers.map((customer) => (
+              <tr
+                key={customer.id}
+                className="border-b border-border last:border-0"
+              >
+                <td className="px-4 py-3 font-medium">
+                  {customer.name}
+                </td>
+
+                <td className="px-4 py-3">
+                  {customer.email}
+                </td>
+
+                <td className="px-4 py-3">
+                  {customer.isBlocked ? (
+                    <span className="font-medium text-danger">
+                      Blocked
+                    </span>
+                  ) : (
+                    <span className="font-medium text-success">
+                      Active
+                    </span>
+                  )}
+                </td>
+
+                <td className="px-4 py-3">
+                  {new Date(
+                    customer.createdAt,
+                  ).toLocaleDateString()}
+                </td>
+
+                <td className="px-4 py-3">
+                  <Button
+                    size="sm"
+                    variant={customer.isBlocked ? "primary" : "danger"}
+                    isDisabled={setCustomerBlocked.isPending}
+                    onPress={() =>
+                      handleCustomerBlockToggle(
+                        customer.id,
+                        customer.name,
+                        customer.isBlocked,
+                      )
+                    }
+                  >
+                    {customer.isBlocked ? "Unblock" : "Block"}
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+
+    {setCustomerBlocked.isError && (
+      <div className="mt-4">
+        <p className="text-sm text-danger">
+          {setCustomerBlocked.error instanceof Error
+            ? setCustomerBlocked.error.message
+            : "Unable to update customer account."}
+        </p>
+      </div>
+    )}
+  </Card.Content>
+</Card>
 
       {/* Staff accounts */}
       <Card>
