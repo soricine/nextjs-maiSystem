@@ -12,6 +12,7 @@ import {
   Spinner,
 } from "@heroui/react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 import { Stack } from "@/components/ui/layout";
 import {
@@ -207,6 +208,7 @@ const handleCustomerBlockToggle = (
             "Sign out"
           )}
         </Button>
+      
       </div>
 
       {/* Messages */}

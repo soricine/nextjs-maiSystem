@@ -140,13 +140,13 @@ export default function AdminLayout({
               >
                 Staff
               </ButtonLink>
-
+  
               <ButtonLink
-                href="/admin/posts"
+                href="/admin/audit-logs"
                 variant="ghost"
                 className="justify-start"
               >
-                Posts
+                Logs
               </ButtonLink>
 
               <ButtonLink

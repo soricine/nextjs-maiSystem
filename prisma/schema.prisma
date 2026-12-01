@@ -2,10 +2,7 @@ generator client {
   provider = "prisma-client-js"
 }
 
-// Local development uses SQLite; production uses PostgreSQL.
-// Switch `provider` to "postgresql" when deploying (see docs/architecture.md).
-// NOTE: SQLite does not support Prisma enums, so `User.role` is a String
-// holding one of: "ADMIN" | "STAFF" | "CUSTOMER" (see src/lib/validation/auth.ts).
+
 datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
@@ -63,4 +60,36 @@ model MailItem {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+model AuditLog {
+  id          String   @id @default(cuid())
+
+  // Who performed the action
+  actorId     String?
+  actorName   String?
+  actorEmail  String?
+  actorRole   String?
+
+  // What happened
+  action      String
+  description String
+
+  // What was affected
+  targetType  String?
+  targetId    String?
+  targetName  String?
+
+  // Additional information stored as JSON text
+  details     String?
+
+  // Request information
+  ipAddress   String?
+  userAgent   String?
+
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([targetId, createdAt])
+  @@index([action, createdAt])
 }
