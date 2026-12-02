@@ -8,6 +8,8 @@ import {
   requireAuth,
 } from "@/lib/server/api";
 
+export const runtime = "nodejs";
+
 async function requireStaffOrAdmin(request: Request) {
   const session = await requireAuth(request);
 
@@ -26,6 +28,7 @@ async function requireStaffOrAdmin(request: Request) {
   return session;
 }
 
+// GET: List all customer accounts
 export async function GET(request: Request) {
   try {
     await requireStaffOrAdmin(request);
@@ -49,10 +52,12 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ users });
   } catch (error) {
+    console.error("GET staff users error:", error);
     return handleApiError(error);
   }
 }
 
+// PATCH: Block or unblock a customer account
 export async function PATCH(request: Request) {
   try {
     await requireStaffOrAdmin(request);
@@ -69,16 +74,19 @@ export async function PATCH(request: Request) {
     ) {
       throw new ApiRouteError(
         400,
-        "A valid customer ID and blocked status are required.",
+        "A valid customer ID and blocked status are required."
       );
     }
 
     const customer = await prisma.user.findUnique({
-      where: { id: userId },
+      where: {
+        id: userId.trim(),
+      },
       select: {
         id: true,
         name: true,
         role: true,
+        isBlocked: true,
       },
     });
 
@@ -89,13 +97,31 @@ export async function PATCH(request: Request) {
     if (customer.role !== "CUSTOMER") {
       throw new ApiRouteError(
         403,
-        "Only customer accounts can be blocked here.",
+        "Only customer accounts can be blocked or unblocked."
       );
     }
 
+    if (customer.isBlocked === isBlocked) {
+      return NextResponse.json({
+        user: {
+          id: customer.id,
+          name: customer.name,
+          role: customer.role,
+          isBlocked: customer.isBlocked,
+        },
+        message: isBlocked
+          ? "Customer account is already blocked."
+          : "Customer account is already active.",
+      });
+    }
+
     const updatedUser = await prisma.user.update({
-      where: { id: customer.id },
-      data: { isBlocked },
+      where: {
+        id: customer.id,
+      },
+      data: {
+        isBlocked,
+      },
       select: {
         id: true,
         name: true,
@@ -113,6 +139,7 @@ export async function PATCH(request: Request) {
         : "Customer account unblocked successfully.",
     });
   } catch (error) {
+    console.error("PATCH staff users error:", error);
     return handleApiError(error);
   }
 }
